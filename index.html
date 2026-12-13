@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SHADOW PROTOCOL</title>
+<link rel="stylesheet" href="./src/ui/style.css" />
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- Boot / loading -->
+<div id="loading" class="screen">
+  <div class="load-inner">
+    <div class="studio">DIRECTORATE INTERACTIVE PRESENTS</div>
+    <div class="title-xl">SHADOW<span>PROTOCOL</span></div>
+    <div class="load-bar"><div id="load-fill"></div></div>
+    <div id="load-text">Initialising</div>
+    <div class="load-tip" id="load-tip"></div>
+  </div>
+</div>
+
+<!-- Title menu -->
+<div id="menu" class="screen hidden">
+  <div class="menu-left">
+    <div class="menu-brand">
+      <div class="eyebrow">A DIRECTORATE OPERATION</div>
+      <div class="title-xl">SHADOW<span>PROTOCOL</span></div>
+      <div class="sub">PORT CÉLESTE &nbsp;·&nbsp; THE RIVIERA</div>
+    </div>
+    <nav class="menu-items" id="menu-items">
+      <button data-action="story" class="active">Begin Operation</button>
+      <button data-action="free">Free Roam</button>
+      <button data-action="graphics">Graphics: <b id="q-label">High</b></button>
+      <button data-action="time">Time of Day: <b id="t-label">Golden Hour</b></button>
+      <button data-action="controls">Controls</button>
+    </nav>
+    <div class="menu-foot">Click to begin · Mouse + keyboard recommended</div>
+  </div>
+</div>
+
+<!-- Controls overlay -->
+<div id="controls" class="screen hidden">
+  <div class="panel">
+    <h2>Field Manual</h2>
+    <div class="grid">
+      <div><kbd>W A S D</kbd> Move / Drive</div>
+      <div><kbd>Mouse</kbd> Look</div>
+      <div><kbd>Shift</kbd> Sprint</div>
+      <div><kbd>Space</kbd> Jump / Handbrake</div>
+      <div><kbd>RMB</kbd> Aim</div>
+      <div><kbd>LMB</kbd> Fire</div>
+      <div><kbd>R</kbd> Reload</div>
+      <div><kbd>F</kbd> Enter / Exit vehicle</div>
+      <div><kbd>E</kbd> Interact (hold)</div>
+      <div><kbd>C</kbd> Crouch</div>
+      <div><kbd>T</kbd> Cycle time of day</div>
+      <div><kbd>H</kbd> Hide HUD (photo mode)</div>
+      <div><kbd>V</kbd> Cinematic camera</div>
+      <div><kbd>Esc</kbd> Pause</div>
+    </div>
+    <button class="btn" id="controls-close">Back</button>
+  </div>
+</div>
+
+<!-- Pause -->
+<div id="pause" class="screen hidden">
+  <div class="panel narrow">
+    <h2>Paused</h2>
+    <nav class="menu-items">
+      <button data-p="resume">Resume</button>
+      <button data-p="graphics">Graphics: <b id="pq-label">High</b></button>
+      <button data-p="time">Time of Day: <b id="pt-label">Golden Hour</b></button>
+      <button data-p="controls">Controls</button>
+      <button data-p="menu">Quit to Title</button>
+    </nav>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="objective">
+    <div class="obj-label" id="obj-label">OBJECTIVE</div>
+    <div class="obj-text" id="obj-text"></div>
+  </div>
+  <div id="notify"></div>
+  <div id="waypoint"><div class="wp-icon"></div><div class="wp-dist" id="wp-dist"></div></div>
+  <div id="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="hitmarker"></div>
+  <div id="prompt"></div>
+  <div id="hold"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="bg"/><circle cx="20" cy="20" r="16" class="fg" id="hold-ring"/></svg></div>
+  <div id="subtitle"></div>
+  <div id="minimap-wrap">
+    <canvas id="minimap" width="440" height="440"></canvas>
+    <div id="health"><div id="health-fill"></div></div>
+    <div id="armor-label">PORT CÉLESTE</div>
+  </div>
+  <div id="weapon">
+    <div class="w-name">VX-9 · SUPPRESSED</div>
+    <div class="w-ammo"><span id="ammo">12</span><small id="ammo-res">/ 84</small></div>
+  </div>
+  <div id="speedo" class="hidden">
+    <div class="spd"><span id="spd">0</span><small>KM/H</small></div>
+    <div class="gear" id="gear">N</div>
+    <div class="rpm"><div id="rpm-fill"></div></div>
+  </div>
+  <div id="alert" class="hidden">ALERT</div>
+  <div id="fps"></div>
+</div>
+
+<div id="letterbox"><div class="lb top"></div><div class="lb bottom"></div></div>
+<div id="fade"></div>
+<div id="title-card"></div>
+
+<div id="complete" class="screen hidden">
+  <div class="panel">
+    <div class="eyebrow">OPERATION</div>
+    <h1>KESTREL SECURED</h1>
+    <div class="stats" id="stats"></div>
+    <button class="btn" id="complete-close">Continue in Free Roam</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
