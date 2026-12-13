@@ -191,7 +191,7 @@ export function buildVegetation(scene, palms, density = 1) {
 
   // ---- hills: stone pines, cypress, bushes
   const pines = [], cyps = [], bushes = [];
-  const tries = Math.floor(26000 * density);
+  const tries = Math.floor(38000 * density);
   for (let i = 0; i < tries; i++) {
     const x = (R() * 2 - 1) * (WORLD.half - 30), z = (R() * 2 - 1) * (WORLD.half - 30);
     const h = heightAt(x, z);
@@ -200,7 +200,7 @@ export function buildVegetation(scene, palms, density = 1) {
     if (roadMaskAt(x, z)) continue;
     if (Math.hypot(x - VILLA.x, z - VILLA.z) < VILLA.r + 4) continue;
     const n = normalAt(x, z);
-    if (n.y < 0.78) continue;
+    if (n.y < 0.62) continue;
     if (inlandDist(x, z) < 30) continue;
     // keep clear of road edges
     if (roadMaskAt(x + 6, z) || roadMaskAt(x - 6, z) || roadMaskAt(x, z + 6) || roadMaskAt(x, z - 6)) continue;
@@ -218,7 +218,7 @@ export function buildVegetation(scene, palms, density = 1) {
   }
   const pineLeaf = foliageMat(TEX.pineLeaves, 0x9fb07a, 0.5);
   const leafMat = foliageMat(TEX.leaves, 0xb8c48e, 0.8);
-  const innerPine = new THREE.MeshStandardMaterial({ color: 0x1f2a14, roughness: 1 });
+  const innerPine = new THREE.MeshStandardMaterial({ color: 0x2e3d22, roughness: 1 });
   const innerBush = new THREE.MeshStandardMaterial({ color: 0x2a3418, roughness: 1 });
   const pineBark = barkMat(0x9a7a62);
 

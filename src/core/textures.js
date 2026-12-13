@@ -423,13 +423,14 @@ function makeRoadTex() {
   const W = 512, H = 512;
   const P = new Painter(W, H);
   P.rect(0, 0, W, H, { a: '#3a3a3c', h: 0.5, r: 0.88 });
-  P.overlay(noiseCanvas(256, 32, 4, 41, 120, 255), 0.55, 'multiply');
-  P.overlay(noiseCanvas(256, 64, 2, 42, 60, 200), 0.5, 'source-over', 'ht');
+  P.overlay(noiseCanvas(256, 6, 4, 41, 170, 255), 0.45, 'multiply');
+  P.overlay(noiseCanvas(256, 80, 2, 43, 185, 255), 0.35, 'multiply');
+  P.overlay(noiseCanvas(256, 96, 2, 42, 118, 140), 0.25, 'source-over', 'ht');
   // aggregate speckles
   const r = mulberry32(5);
-  for (let i = 0; i < 9000; i++) {
-    const v = 60 + r() * 90;
-    P.rect(r() * W, r() * H, 1.5, 1.5, { a: `rgb(${v | 0},${v | 0},${(v * 1.02) | 0})`, h: 0.55 + r() * 0.3 });
+  for (let i = 0; i < 14000; i++) {
+    const v = 55 + r() * 50;
+    P.rect(r() * W, r() * H, 1.5, 1.5, { a: `rgb(${v | 0},${v | 0},${(v * 1.02) | 0})`, h: 0.5 + r() * 0.06 });
   }
   // tyre wear lanes (darker, smoother)
   for (const cx of [0.27, 0.73]) {
@@ -457,19 +458,29 @@ function makeRoadTex() {
   P.al.fillStyle = g1; P.al.fillRect(0, 0, 18, H);
   const g2 = P.al.createLinearGradient(W - 18, 0, W, 0); g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(0,0,0,0.5)');
   P.al.fillStyle = g2; P.al.fillRect(W - 18, 0, 18, H);
-  return P.build(2.5);
+  return P.build(1.4);
 }
 
 function makePavers() {
+  // running-bond limestone setts with varied tone, thin sandy joints
   const S = 512, P = new Painter(S);
   const r = mulberry32(77);
-  P.rect(0, 0, S, S, { a: '#8f887c', h: 0.3, r: 0.95 });
-  const n = 8, s = S / n;
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const v = 175 + r() * 40;
-    P.rect(i * s + 3, j * s + 3, s - 6, s - 6, { a: `rgb(${v | 0},${(v * 0.96) | 0},${(v * 0.9) | 0})`, h: 0.62 + r() * 0.06, r: 0.7 + r() * 0.2 });
+  P.rect(0, 0, S, S, { a: '#7d766a', h: 0.34, r: 0.95 });
+  const rows = 16, cols = 8, sh = S / rows, sw = S / cols;
+  for (let j = 0; j < rows; j++) {
+    const off = (j % 2) * sw * 0.5;
+    for (let i = -1; i < cols; i++) {
+      const w = sw * (0.8 + r() * 0.2);
+      const x = i * sw + off;
+      const v = 150 + r() * 55, t = r() * 12;
+      const col = `rgb(${(v + t) | 0},${(v * 0.95 + t * 0.5) | 0},${(v * 0.86) | 0})`;
+      const o = { a: col, h: 0.58 + r() * 0.08, r: 0.62 + r() * 0.25 };
+      P.rect(x + 1.5, j * sh + 1.5, w - 3, sh - 3, o);
+      if (x + w > S) P.rect(x - S + 1.5, j * sh + 1.5, w - 3, sh - 3, o);
+    }
   }
-  P.overlay(noiseCanvas(256, 12, 5, 78, 150, 255), 0.45, 'multiply');
+  P.overlay(noiseCanvas(256, 14, 5, 78, 140, 255), 0.5, 'multiply');
+  P.overlay(noiseCanvas(128, 4, 3, 79, 190, 255), 0.35, 'multiply');
   return P.build(3);
 }
 

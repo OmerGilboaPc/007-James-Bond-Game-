@@ -108,9 +108,13 @@ export function terrainMaterial() {
         vec3 lawn = grassA * vec3(0.55,0.95,0.45) * 1.15;
         vec3 dirt = grassA * vec3(0.95,0.78,0.6) * 0.85;
         vec3 sand = texture2D(tSand, uv*0.09).rgb * (0.85 + 0.3*texture2D(tSand, uv*0.011).r);
-        vec3 pave = texture2D(tPave, uv*0.25).rgb;
-        vec3 rock = rockBiplanar(tRock, vWPos, wn, 0.06) * (0.8 + 0.4*grassB.g);
-        float rockW = smoothstep(0.22, 0.42, slope + (grassB.r-0.4)*0.3);
+        vec3 pave = texture2D(tPave, uv*0.25).rgb * vec3(0.62, 0.6, 0.58);
+        vec3 rock = rockBiplanar(tRock, vWPos, wn, 0.06) * (0.8 + 0.4*grassB.g) * vec3(0.6, 0.58, 0.55);
+        float rockW = smoothstep(0.3, 0.55, slope + (grassB.r-0.4)*0.35);
+        // maquis scrub: dark olive patches on the hills
+        float scrubN = texture2D(tGrass, uv*0.004).g;
+        float scrubW = smoothstep(0.12, 0.3, slope) * smoothstep(0.35, 0.6, scrubN + slope * 0.4) * (1.0 - sp.r);
+        grass = mix(grass, grassA * vec3(0.42, 0.5, 0.26), scrubW * 0.85);
         float sandW = sp.b;
         float paveW = sp.r;
         float lawnW = sp.g;

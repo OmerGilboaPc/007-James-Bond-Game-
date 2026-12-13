@@ -60,7 +60,7 @@ function initMaterials() {
   MATS.flatRoof = new THREE.MeshStandardMaterial({ map: TEX.concrete.map, normalMap: TEX.concrete.normalMap, roughness: 0.95, color: 0xb8b2a8, vertexColors: true });
   MATS.road = new THREE.MeshStandardMaterial({ map: TEX.road.map, normalMap: TEX.road.normalMap, roughnessMap: TEX.road.ormMap, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   MATS.roadPatch = MATS.road.clone(); MATS.roadPatch.polygonOffsetFactor = -3; MATS.roadPatch.polygonOffsetUnits = -8;
-  MATS.sidewalk = new THREE.MeshStandardMaterial({ map: TEX.pavers.map, normalMap: TEX.pavers.normalMap, roughnessMap: TEX.pavers.ormMap, roughness: 1, color: 0xe8e2d6 });
+  MATS.sidewalk = new THREE.MeshStandardMaterial({ map: TEX.pavers.map, normalMap: TEX.pavers.normalMap, roughnessMap: TEX.pavers.ormMap, roughness: 1, color: 0xa8a298 });
   MATS.curb = new THREE.MeshStandardMaterial({ color: 0xc9c4ba, roughness: 0.8, map: TEX.concrete.map });
   MATS.concrete = new THREE.MeshStandardMaterial({ map: TEX.concrete.map, normalMap: TEX.concrete.normalMap, roughness: 0.9, color: 0xd8d4cc });
   MATS.stoneWall = new THREE.MeshStandardMaterial({ map: TEX.stoneWall.map, normalMap: TEX.stoneWall.normalMap, roughness: 0.9 });

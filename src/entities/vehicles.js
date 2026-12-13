@@ -12,102 +12,161 @@ const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a
 // Procedural grand tourer geometry (length along +z after build)
 // ---------------------------------------------------------------------------
 let CAR_GEO = null;
+// Lofted body: cross-sections along z with a crisp shoulder line, tumblehome,
+// fender flares and wheel arches cut into the sills.
+const CAR_L0 = -2.3, CAR_L1 = 2.36, WB = 1.42, WR = 0.36;
+
+function carProfile(z) {
+  const L0 = CAR_L0, L1 = CAR_L1;
+  // beltline: low nose, rising hood, flat waist, gently dropping tail
+  const belt = z > 0.6 ? 0.96 - smooth(0.6, L1, z) * 0.26 : 0.96 - smooth(-1.6, L0, z) * 0.08;
+  // half width with plan taper at both ends and flares over the wheels
+  let w = 0.95 - smooth(1.2, L1, z) * 0.14 - smooth(-1.3, L0, z) * 0.07;
+  w += 0.045 * Math.exp(-(((z - WB) / 0.55) ** 2)) + 0.06 * Math.exp(-(((z + WB) / 0.6) ** 2));
+  // sill height: wheel arches
+  let sill = 0.3;
+  for (const wz of [WB, -WB]) {
+    const d = Math.abs(z - wz), r = 0.45;
+    if (d < r) sill = Math.max(sill, 0.36 + Math.sqrt(r * r - d * d));
+  }
+  // round off nose and tail
+  const endF = Math.max(smooth(L1 - 0.22, L1, z), smooth(L0 + 0.2, L0, z));
+  return { belt, w, sill, endF };
+}
+
+function loftRing(z) {
+  const { belt, w, sill, endF } = carProfile(z);
+  const shrinkW = 1 - endF * 0.22;
+  const yMid = 0.55;
+  const sy = (y) => yMid + (y - yMid) * (1 - endF * 0.35);
+  const W = w * shrinkW;
+  const s0 = Math.min(sill, belt - 0.12);
+  const side = Math.max(0.56, s0 + 0.04);
+  // right half from bottom centre to top centre
+  const half = [
+    [0, 0.29], [W * 0.78, 0.29], [W * 0.93, s0], [W * 0.985, side], [W, Math.min(belt - 0.1, side + 0.12)],
+    [W * 0.985, belt - 0.035], [W * 0.955, belt], [W * 0.86, belt + 0.03], [W * 0.5, belt + 0.06], [0, belt + 0.07],
+  ].map(([x, y]) => [x, sy(y)]);
+  const ring = half.slice();
+  for (let i = half.length - 2; i >= 0; i--) ring.push([-half[i][0], half[i][1]]);
+  return ring;
+}
+
+function buildLoft(z0, z1, n, ringFn, matFn) {
+  // matFn(zMid, segIndex) -> 0/1 bucket; returns two geometries
+  const rings = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const z = z0 + (z1 - z0) * (0.5 - 0.5 * Math.cos(t * Math.PI)); // denser at the ends
+    rings.push({ z, pts: ringFn(z) });
+  }
+  const out = [[], []];
+  const push = (arr, a, b, c) => arr.push(...a, ...b, ...c);
+  for (let i = 0; i < n; i++) {
+    const A = rings[i], B = rings[i + 1];
+    for (let k = 0; k < A.pts.length - 1; k++) {
+      const bucket = matFn ? matFn((A.z + B.z) / 2, k) : 0;
+      const a0 = [A.pts[k][0], A.pts[k][1], A.z], a1 = [A.pts[k + 1][0], A.pts[k + 1][1], A.z];
+      const b0 = [B.pts[k][0], B.pts[k][1], B.z], b1 = [B.pts[k + 1][0], B.pts[k + 1][1], B.z];
+      push(out[bucket], a0, b1, b0); push(out[bucket], a0, a1, b1);
+    }
+  }
+  // end caps (fans)
+  for (const [R, flip] of [[rings[0], true], [rings[n], false]]) {
+    const cx = 0, cy = R.pts.reduce((s, p) => s + p[1], 0) / R.pts.length;
+    for (let k = 0; k < R.pts.length - 1; k++) {
+      const p0 = [R.pts[k][0], R.pts[k][1], R.z], p1 = [R.pts[k + 1][0], R.pts[k + 1][1], R.z], c = [cx, cy, R.z];
+      if (flip) push(out[0], c, p1, p0); else push(out[0], c, p0, p1);
+    }
+  }
+  return out.map((arr) => {
+    if (!arr.length) return null;
+    let g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+    g = mergeVertices(g, 1e-5);
+    g.computeVertexNormals();
+    return g;
+  });
+}
+
 export function carGeometries() {
   if (CAR_GEO) return CAR_GEO;
-  const WB = 1.42; // half wheelbase
-  const WR = 0.36; // wheel radius
-  // --- body side profile (x = length, y = height)
-  const s = new THREE.Shape();
-  const arc = (cx, from, to, r, cy) => {
-    for (let i = 0; i <= 12; i++) {
-      const a = Math.PI - (i / 12) * Math.PI;
-      s.lineTo(cx + Math.cos(a) * r * (from < to ? 1 : -1) * -1 * -1, cy + Math.sin(a) * r);
-    }
-  };
-  s.moveTo(-2.24, 0.3);
-  s.lineTo(-WB - 0.47, 0.3);
-  // rear arch
-  for (let i = 0; i <= 14; i++) { const a = Math.PI - (i / 14) * Math.PI; s.lineTo(-WB + Math.cos(a) * 0.47, 0.32 + Math.sin(a) * 0.47); }
-  s.lineTo(WB - 0.47, 0.3);
-  for (let i = 0; i <= 14; i++) { const a = Math.PI - (i / 14) * Math.PI; s.lineTo(WB + Math.cos(a) * 0.47, 0.32 + Math.sin(a) * 0.47); }
-  s.lineTo(2.22, 0.3);
-  s.quadraticCurveTo(2.38, 0.34, 2.36, 0.52);
-  s.quadraticCurveTo(2.34, 0.7, 2.12, 0.74);
-  s.quadraticCurveTo(1.4, 0.86, 0.62, 0.98);
-  s.lineTo(-1.5, 1.0);
-  s.quadraticCurveTo(-2.05, 0.99, -2.22, 0.88);
-  s.quadraticCurveTo(-2.36, 0.72, -2.3, 0.45);
-  s.lineTo(-2.24, 0.3);
-  void arc;
-  const W = 1.62;
-  let body = new THREE.ExtrudeGeometry(s, { depth: W, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.16, bevelSegments: 5, curveSegments: 16 });
-  body.translate(0, 0, -W / 2);
-  shapeCar(body, 0.98, 0.18);
-  // --- greenhouse
-  const c = new THREE.Shape();
-  c.moveTo(0.7, 0.96);
-  c.quadraticCurveTo(0.2, 1.22, -0.15, 1.3);
-  c.quadraticCurveTo(-0.6, 1.34, -0.95, 1.28);
-  c.quadraticCurveTo(-1.55, 1.1, -1.85, 0.98);
-  c.lineTo(0.7, 0.96);
-  const CW = 1.2;
-  let cabin = new THREE.ExtrudeGeometry(c, { depth: CW, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.1, bevelSegments: 4, curveSegments: 14 });
-  cabin.translate(0, 0, -CW / 2);
-  shapeCar(cabin, 0.96, 0.55);
+  const [body] = buildLoft(CAR_L0, CAR_L1, 64, loftRing);
 
-  // --- details (dark trim, chrome, lights)
+  // greenhouse: glass all round with a painted roof panel
+  const gz0 = -1.78, gz1 = 0.62;
+  const roofY = (z) => {
+    const ws = smooth(gz1, -0.05, z); // windscreen rise
+    const bk = smooth(gz0, -1.0, z); // fastback
+    return 0.96 + 0.36 * Math.min(ws, bk);
+  };
+  const cabinRing = (z) => {
+    const { w } = carProfile(z);
+    const base = 0.985, top = roofY(z);
+    const h = top - base;
+    const wb = w * 0.86, wr = w * 0.6;
+    const half = [[wb, base], [wb - (wb - wr) * 0.55, base + h * 0.62], [wr, base + h * 0.93], [wr * 0.6, top - 0.005], [0, top]];
+    const ring = half.slice();
+    for (let i = half.length - 2; i >= 0; i--) ring.push([-half[i][0], half[i][1]]);
+    return ring;
+  };
+  // roof panel = the top strips while the roof is level
+  const [glass, roof] = buildLoft(gz0, gz1, 40, cabinRing, (z, k) => (z > -0.95 && z < -0.12 && k >= 2 && k <= 5 ? 1 : 0));
+  const paintParts = [body, roof].filter(Boolean).map((g) => g.toNonIndexed());
+  const bodyAll = new MeshBuilder();
+  for (const g of paintParts) bodyAll.geometry(g, new THREE.Matrix4());
+  const bodyGeo = bodyAll.build();
+
+  // --- details (built along +x then rotated so length runs along +z)
   const dark = new MeshBuilder();
   const m = new THREE.Matrix4();
-  dark.geometry(new THREE.BoxGeometry(0.12, 0.2, 0.9).translate(2.38, 0.5, 0), m); // grille
-  dark.geometry(new THREE.BoxGeometry(4.5, 0.08, 1.7).translate(0, 0.3, 0), m); // underbody
-  dark.geometry(new THREE.BoxGeometry(0.1, 0.12, 1.4).translate(-2.36, 0.4, 0), m); // diffuser
-  // side mirrors
-  for (const sz of [-1, 1]) dark.geometry(new THREE.BoxGeometry(0.18, 0.1, 0.22).translate(0.55, 1.05, sz * 0.98), m);
+  const toZ = (g) => { g.rotateY(-Math.PI / 2); return g; };
+  dark.geometry(new THREE.BoxGeometry(0.1, 0.16, 0.95).translate(2.3, 0.47, 0), m); // grille
+  dark.geometry(new THREE.BoxGeometry(4.3, 0.1, 1.5).translate(0, 0.27, 0), m); // underbody
+  dark.geometry(new THREE.BoxGeometry(0.12, 0.13, 1.3).translate(-2.25, 0.36, 0), m); // diffuser
+  for (const sz of [-1, 1]) {
+    dark.geometry(new THREE.BoxGeometry(0.2, 0.09, 0.2).translate(0.5, 1.06, sz * 0.92), m); // mirrors
+    dark.geometry(new THREE.BoxGeometry(0.03, 0.3, 0.03).translate(0.55, 1.15, sz * 0.74).applyMatrix4(new THREE.Matrix4().makeRotationZ(0)), m);
+    // side vents behind the front wheels
+    dark.geometry(new THREE.BoxGeometry(0.34, 0.07, 0.02).translate(0.75, 0.68, sz * 0.985), m);
+  }
   const chrome = new MeshBuilder();
-  chrome.geometry(new THREE.BoxGeometry(0.06, 0.03, 0.9).translate(2.41, 0.6, 0), m);
-  chrome.geometry(new THREE.BoxGeometry(0.06, 0.03, 0.9).translate(2.41, 0.42, 0), m);
-  for (const sz of [-0.35, 0.35]) chrome.geometry(new THREE.CylinderGeometry(0.05, 0.05, 0.14, 10).rotateZ(Math.PI / 2).translate(-2.38, 0.36, sz), m);
+  chrome.geometry(new THREE.BoxGeometry(0.04, 0.025, 0.95).translate(2.34, 0.56, 0), m);
+  for (const sz of [-0.38, 0.38]) chrome.geometry(new THREE.CylinderGeometry(0.045, 0.05, 0.14, 12).rotateZ(Math.PI / 2).translate(-2.28, 0.34, sz), m);
+  // window trim along the beltline
+  for (const sz of [-1, 1]) chrome.geometry(new THREE.BoxGeometry(2.3, 0.018, 0.02).translate(-0.58, 0.995, sz * 0.8), m);
   const headL = new MeshBuilder();
-  for (const sz of [-1, 1]) headL.geometry(new THREE.SphereGeometry(0.15, 14, 10).scale(0.6, 0.55, 1.4).translate(2.22, 0.7, sz * 0.62), m);
+  for (const sz of [-1, 1]) headL.geometry(new THREE.SphereGeometry(0.15, 16, 10).scale(0.55, 0.38, 1.5).translate(2.18, 0.66, sz * 0.6), m);
   const tailL = new MeshBuilder();
-  for (const sz of [-1, 1]) tailL.geometry(new THREE.BoxGeometry(0.06, 0.07, 0.48).translate(-2.33, 0.78, sz * 0.55), m);
+  for (const sz of [-1, 1]) tailL.geometry(new THREE.BoxGeometry(0.05, 0.055, 0.55).translate(-2.27, 0.8, sz * 0.5), m);
+  tailL.geometry(new THREE.BoxGeometry(0.04, 0.02, 0.5).translate(-2.29, 0.8, 0), m);
 
-  // --- wheel
-  const tire = new THREE.CylinderGeometry(WR, WR, 0.27, 28, 1).rotateZ(Math.PI / 2);
+  // --- wheel: tyre with sidewall bulge, multi-spoke rim, brake disc
+  const tProf = [];
+  for (let i = 0; i <= 12; i++) {
+    const a = (i / 12) * Math.PI;
+    tProf.push(new THREE.Vector2(WR - 0.07 + Math.sin(a) * 0.07, -0.135 + (i / 12) * 0.27));
+  }
+  const tire = new THREE.LatheGeometry(tProf, 32).rotateZ(Math.PI / 2);
   const rimB = new MeshBuilder();
-  rimB.geometry(new THREE.CylinderGeometry(0.25, 0.25, 0.2, 24).rotateZ(Math.PI / 2).translate(0.045, 0, 0), m);
-  for (let i = 0; i < 5; i++) {
-    const g = new THREE.BoxGeometry(0.05, 0.22, 0.06).translate(0, 0.11, 0).rotateX((i / 5) * Math.PI * 2).translate(0.15, 0, 0);
+  rimB.geometry(new THREE.CylinderGeometry(0.255, 0.255, 0.2, 28, 1, true).rotateZ(Math.PI / 2).translate(0.03, 0, 0), m);
+  rimB.geometry(new THREE.CylinderGeometry(0.24, 0.24, 0.02, 28).rotateZ(Math.PI / 2).translate(-0.06, 0, 0), m);
+  for (let i = 0; i < 10; i++) {
+    const g = new THREE.BoxGeometry(0.03, 0.2, 0.035).translate(0, 0.13, 0).rotateX((i / 10) * Math.PI * 2 + (i % 2) * 0.12).translate(0.11, 0, 0);
     rimB.geometry(g, m);
   }
-  rimB.geometry(new THREE.CylinderGeometry(0.05, 0.05, 0.06, 10).rotateZ(Math.PI / 2).translate(0.16, 0, 0), m);
+  rimB.geometry(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 12).rotateZ(Math.PI / 2).translate(0.12, 0, 0), m);
   const rim = rimB.build();
-  const brake = new THREE.CylinderGeometry(0.2, 0.2, 0.03, 20).rotateZ(Math.PI / 2);
+  const brake = new THREE.CylinderGeometry(0.22, 0.22, 0.03, 24).rotateZ(Math.PI / 2);
 
-  const toZ = (g) => { g.rotateY(-Math.PI / 2); return g; };
   CAR_GEO = {
-    body: toZ(body), cabin: toZ(cabin), dark: toZ(dark.build()), chrome: toZ(chrome.build()),
+    body: bodyGeo, cabin: glass, dark: toZ(dark.build()), chrome: toZ(chrome.build()),
     headL: toZ(headL.build()), tailL: toZ(tailL.build()),
-    tire: tire.rotateY(0), rim, brake,
+    tire, rim, brake,
     wheelPos: [[-0.86, WR, WB], [0.86, WR, WB], [-0.86, WR, -WB], [0.86, WR, -WB]],
     WR,
   };
   return CAR_GEO;
-}
-
-function shapeCar(g, belt, tumble) {
-  g = mergeVertices(g, 1e-4);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    let k = 1;
-    k *= 1 - smooth(1.5, 2.45, Math.abs(x)) * 0.16; // plan taper at the ends
-    k *= 1 - Math.max(0, y - belt) * tumble; // tumblehome
-    k *= 1 + 0.04 * Math.exp(-((Math.abs(x) - 1.42) ** 2) * 6) * (y < 0.9 ? 1 : 0); // fender flare
-    p.setZ(i, z * k);
-  }
-  g.computeVertexNormals();
-  return g;
 }
 
 // ---------------------------------------------------------------------------

@@ -18,7 +18,11 @@ function rawHeight(x, z) {
   const d = coastZ(x) - z; // inland distance
   let h;
   if (d < 0) {
-    h = Math.max(-38, d * 0.22) + fbm(x * 0.01, z * 0.01, 3, 5) * 1.5;
+    // shelf: steady slope with gentle bumps that never break the surface
+    h = Math.max(-38, d * 0.24 - 0.6) + fbm(x * 0.01, z * 0.01, 3, 5) * 1.5 * smoothstep(0, -25, d);
+    // dredged marina basin in front of the quay
+    const basin = smoothstep(300, 230, Math.abs(x)) * smoothstep(-260, -200, d);
+    h = Math.min(h, h * (1 - basin) + (-7 + d * 0.02) * basin);
     // cliffs plunge to the east
     h -= smoothstep(450, 700, x) * 6 * smoothstep(0, -40, d);
   } else {

@@ -50,24 +50,78 @@ function hullGeometry(L, W, H) {
   return { hull: g, deck: d.build() };
 }
 
+// Swept deckhouse: plan with a rounded, raked bow; sides lean inward toward the top.
+function deckhouse(len, wid, h, y0, z0, taper = 0.93) {
+  const sh = new THREE.Shape();
+  const hw = wid / 2, hl = len / 2;
+  sh.moveTo(-hw * 0.92, -hl);
+  sh.lineTo(hw * 0.92, -hl);
+  sh.quadraticCurveTo(hw, -hl, hw, -hl * 0.8);
+  sh.lineTo(hw, hl * 0.15);
+  sh.quadraticCurveTo(hw * 0.9, hl * 0.85, 0, hl);
+  sh.quadraticCurveTo(-hw * 0.9, hl * 0.85, -hw, hl * 0.15);
+  sh.lineTo(-hw, -hl * 0.8);
+  sh.quadraticCurveTo(-hw, -hl, -hw * 0.92, -hl);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: 8 });
+  // shape is in XY, extruded along +Z: make Y up and plan in XZ (bow toward +z)
+  g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const t = p.getY(i) / h;
+    const k = 1 - (1 - taper) * t;
+    p.setX(i, p.getX(i) * k);
+    // raked front: pull the top of the bow aft
+    const zz = -p.getZ(i);
+    p.setZ(i, zz * k - Math.max(0, zz) * 0.18 * t);
+  }
+  // the z mirror above flips winding: swap two vertices of every triangle
+  const nonIdx = g.index ? g.toNonIndexed() : g;
+  const pa = nonIdx.attributes.position;
+  for (let i = 0; i < pa.count; i += 3) {
+    for (let c = 0; c < 3; c++) {
+      const t = pa.array[(i + 1) * 3 + c];
+      pa.array[(i + 1) * 3 + c] = pa.array[(i + 2) * 3 + c];
+      pa.array[(i + 2) * 3 + c] = t;
+    }
+  }
+  nonIdx.deleteAttribute('uv');
+  nonIdx.translate(0, y0, z0);
+  nonIdx.computeVertexNormals();
+  return nonIdx;
+}
+
 function yachtParts(size) {
   const L = size, W = size * 0.13, H = size * 0.09;
   const { hull, deck } = hullGeometry(L, W, H);
   const white = new MeshBuilder(), glass = new MeshBuilder();
   const m = new THREE.Matrix4();
-  // superstructure tiers
+  // superstructure tiers: solid base, recessed glass band, overhanging roof
   const tiers = size > 22 ? 3 : 2;
+  let topY = H;
   for (let t = 0; t < tiers; t++) {
-    const len = L * (0.5 - t * 0.12), wid = W * (1.6 - t * 0.35), h = H * 0.9;
-    const z = -L * 0.05 - t * L * 0.04;
-    const y = H + 0.05 + t * h;
-    white.geometry(new THREE.BoxGeometry(wid, h * 0.55, len).translate(0, y + h * 0.275, z), m);
-    glass.geometry(new THREE.BoxGeometry(wid * 0.98, h * 0.36, len * 0.92).translate(0, y + h * 0.55 + h * 0.18, z), m);
-    white.geometry(new THREE.BoxGeometry(wid * 1.02, h * 0.1, len * 1.04).translate(0, y + h * 0.95, z), m);
+    const len = L * (0.52 - t * 0.12), wid = W * 2 * (0.86 - t * 0.12), h = H * 0.95;
+    const z = -L * 0.04 - t * L * 0.045;
+    const y = H + t * h;
+    white.geometry(deckhouse(len, wid, h * 0.48, y, z, 0.98), m);
+    glass.geometry(deckhouse(len * 0.985, wid * 0.975, h * 0.32, y + h * 0.48, z - len * 0.004, 0.95), m);
+    white.geometry(deckhouse(len * 1.06, wid * 1.04, h * 0.12, y + h * 0.8, z - len * 0.01, 1.0), m);
+    white.geometry(deckhouse(len * 0.94, wid * 0.93, h * 0.08, y + h * 0.92, z - len * 0.03, 0.98), m);
+    topY = y + h;
   }
-  // mast / radar
-  white.geometry(new THREE.CylinderGeometry(0.08, 0.1, H * 1.5, 8).translate(0, H + tiers * H * 0.9 + H * 0.7, -L * 0.12), m);
-  white.geometry(new THREE.BoxGeometry(1.4, 0.12, 0.3).translate(0, H + tiers * H * 0.9 + H * 1.2, -L * 0.12), m);
+  // flybridge hardtop on slim posts + radar arch
+  const ht = deckhouse(L * 0.22, W * 1.5, H * 0.08, topY + H * 0.75, -L * 0.17, 1.0);
+  white.geometry(ht, m);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    white.geometry(new THREE.CylinderGeometry(0.05, 0.05, H * 0.75, 6).translate(sx * W * 0.6, topY + H * 0.375, -L * 0.17 + sz * L * 0.08), m);
+  }
+  white.geometry(new THREE.CylinderGeometry(0.06, 0.08, H * 0.9, 8).translate(0, topY + H * 1.2, -L * 0.2), m);
+  white.geometry(new THREE.BoxGeometry(1.6, 0.1, 0.32).translate(0, topY + H * 1.55, -L * 0.2), m);
+  white.geometry(new THREE.SphereGeometry(0.35, 12, 8).scale(1, 0.6, 1).translate(0, topY + H * 1.75, -L * 0.2), m);
+  // bow and stern rails
+  for (const sx of [-1, 1]) {
+    white.geometry(new THREE.BoxGeometry(0.04, 0.04, L * 0.3).translate(sx * W * 0.8, H + 0.9, L * 0.25), m);
+    for (let k = 0; k < 5; k++) white.geometry(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 4).translate(sx * W * 0.8, H + 0.45, L * 0.12 + k * L * 0.06), m);
+  }
   return { hull, deck, white: white.build(), glass: glass.build() };
 }
 
@@ -97,7 +151,7 @@ export function buildYachts(scene, list) {
     [hullB, extendMaterial(new THREE.MeshPhysicalMaterial({ color: 0xf4f4f2, roughness: 0.18, metalness: 0.0, clearcoat: 1, clearcoatRoughness: 0.05 }), { ...bob, key: 'yh' })],
     [deckB, extendMaterial(new THREE.MeshStandardMaterial({ map: TEX.wood.map, normalMap: TEX.wood.normalMap, roughness: 0.6 }), { ...bob, key: 'yd' })],
     [whiteB, extendMaterial(new THREE.MeshStandardMaterial({ color: 0xf6f6f4, roughness: 0.3 }), { ...bob, key: 'yw' })],
-    [glassB, extendMaterial(new THREE.MeshPhysicalMaterial({ color: 0x0d1418, roughness: 0.05, metalness: 0.6, clearcoat: 1 }), { ...bob, key: 'yg' })],
+    [glassB, extendMaterial(new THREE.MeshPhysicalMaterial({ color: 0x1a2a33, roughness: 0.05, metalness: 0.5, clearcoat: 1 }), { ...bob, key: 'yg' })],
     [stripeB, extendMaterial(new THREE.MeshStandardMaterial({ color: 0x1a2a40, roughness: 0.3, metalness: 0.4 }), { ...bob, key: 'ys' })],
   ];
   for (const [b, mat] of mats) {

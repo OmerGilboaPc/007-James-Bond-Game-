@@ -138,7 +138,7 @@ export class Ocean {
           vec3 refl = skyCol(R);
           if (uReflectOn > 0.5) {
             vec2 suv = vMirror.xy / vMirror.w;
-            suv += n.xz * 0.035 * detail;
+            suv += n.xz * 0.014 * detail;
             vec4 rc = texture2D(tReflect, suv);
             refl = mix(refl, rc.rgb, 0.92);
           }
@@ -186,7 +186,7 @@ export class Ocean {
           float amount = 1.0 - exp(-fogDensity * dist * hterm);
           vec3 dir = ray / dist;
           vec3 fc = mix(fogColor, fogSkyColor, 0.1);
-          fc = mix(fc, fogSunColor, pow(max(dot(dir, fogSunDir), 0.0), 6.0) * 0.85);
+          fc = mix(fc, fogSunColor, pow(max(dot(dir, fogSunDir), 0.0), 10.0) * 0.6);
           col = mix(col, fc, clamp(amount, 0.0, 1.0));
           gl_FragColor = vec4(col, 1.0);
         }

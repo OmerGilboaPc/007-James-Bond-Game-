@@ -13,6 +13,19 @@ export const QUALITY = {
 };
 export const QUALITY_ORDER = ['ultra', 'high', 'medium', 'low'];
 
+// Scene exposure, applied in linear HDR before bloom and tone mapping
+// (the post chain does not honour renderer.toneMappingExposure).
+class ExposureEffect extends Effect {
+  constructor() {
+    super('ExposureEffect', /* glsl */`
+      uniform float exposure;
+      void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+        outputColor = vec4(inputColor.rgb * exposure, inputColor.a);
+      }
+    `, { uniforms: new Map([['exposure', new THREE.Uniform(1)]]) });
+  }
+}
+
 // Cinematic grade: filmic split-toning, contrast/saturation, vignette, grain,
 // damage/flash overlays, letterbox-friendly.
 class GradeEffect extends Effect {
@@ -102,7 +115,8 @@ export class Graphics {
 
     this.bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: 1.0, luminanceSmoothing: 0.35, intensity: 0.85, radius: 0.72, levels: 8 });
     this.tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
-    this.hdrPass = new EffectPass(camera, this.bloom, this.tone);
+    this.exposure = new ExposureEffect();
+    this.hdrPass = new EffectPass(camera, this.exposure, this.bloom, this.tone);
     composer.addPass(this.hdrPass);
 
     this.smaa = new SMAAEffect({ preset: SMAAPreset.HIGH });
@@ -147,6 +161,8 @@ export class Graphics {
     this.camera.updateProjectionMatrix();
     this.onResize?.();
   }
+
+  setExposure(e) { this.exposure.uniforms.get('exposure').value = e; }
 
   setGrade(g) {
     const u = this.grade.uniforms;

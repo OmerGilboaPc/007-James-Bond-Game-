@@ -69,6 +69,7 @@ export class Input {
       lx: dz(gp.axes[0]), ly: dz(gp.axes[1]), rx: dz(gp.axes[2]), ry: dz(gp.axes[3]),
       a: gp.buttons[0]?.pressed, b: gp.buttons[1]?.pressed, x: gp.buttons[2]?.pressed, y: gp.buttons[3]?.pressed,
       lt: gp.buttons[6]?.value || 0, rt: gp.buttons[7]?.value || 0, lb: gp.buttons[4]?.pressed,
+      start: gp.buttons[9]?.pressed, r3: gp.buttons[11]?.pressed,
     };
   }
 
@@ -105,7 +106,11 @@ export class Input {
       if (pad.y && !this._py) f.enter = true;
       if (pad.x && !this._px) f.reload = true;
       f.interact = f.interact || pad.b;
-      this._pa = pad.a; this._py = pad.y; this._px = pad.x;
+      const rtDown = pad.rt > 0.5;
+      if (rtDown && !this._prt) f.firePressed = true;
+      if (pad.start && !this._pst) f.pause = true;
+      if (pad.r3 && !this._pr3) f.crouch = true;
+      this._pa = pad.a; this._py = pad.y; this._px = pad.x; this._prt = rtDown; this._pst = pad.start; this._pr3 = pad.r3;
       f.throttle = pad.rt; f.brake = pad.lt;
     }
     this.mouse.dx = 0; this.mouse.dy = 0; this.mouse.leftPressed = false;

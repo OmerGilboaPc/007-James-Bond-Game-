@@ -44,9 +44,9 @@ export function patchShaders() {
     float hterm = exp( -k * h0 ) * ( abs( kdy ) > 1e-3 ? ( 1.0 - exp( -kdy ) ) / kdy : 1.0 );
     float amount = 1.0 - exp( -fogDensity * dist * hterm );
     // in-scattering: haze is warm toward the sun, sky-tinted elsewhere
-    float sunAmt = pow( max( dot( dir, fogSunDir ), 0.0 ), 6.0 );
+    float sunAmt = pow( max( dot( dir, fogSunDir ), 0.0 ), 10.0 );
     vec3 fc = mix( fogColor, fogSkyColor, clamp( dir.y * 2.0 + 0.2, 0.0, 1.0 ) * 0.5 );
-    fc = mix( fc, fogSunColor, sunAmt * 0.85 );
+    fc = mix( fc, fogSunColor, sunAmt * 0.6 );
     // aerial perspective: light extinction toward blue
     vec3 ext = exp( -dist * fogDensity * hterm * vec3( 1.0, 1.25, 1.6 ) * 0.6 );
     col *= mix( vec3( 1.0 ), ext, 0.35 );

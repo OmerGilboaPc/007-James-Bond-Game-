@@ -279,7 +279,7 @@ class Game {
     this.camera.position.set(Math.sin(a) * 90 - 30, 26 + Math.sin(t * 0.1) * 4, 290 + Math.cos(a) * 30);
     this.camera.lookAt(-20 + Math.sin(a * 0.7) * 40, 22, -80);
     this.camera.fov = 45; this.camera.updateProjectionMatrix();
-    if (this.gfx.dof) { this.gfx.dof.cocMaterial.focusDistance = r; this.gfx.dof.cocMaterial.focusRange = 200; }
+    if (this.gfx.dof) { this.gfx.dof.cocMaterial.focusDistance = r + 60; this.gfx.dof.cocMaterial.focusRange = 380; }
   }
 
   // ----------------------------------------------------------- cutscenes
@@ -571,7 +571,7 @@ class Game {
 
   applyPresetVisuals() {
     const s = this.atm.state;
-    this.renderer.toneMappingExposure = s.exposure;
+    this.gfx.setExposure(s.exposure);
     this.gfx.setGrade(s.grade);
     this.gfx.bloom.intensity = s.bloom;
   }

@@ -11,17 +11,17 @@ export const PRESETS = {
   golden: {
     label: 'Golden Hour', elev: 5.5, azim: -32, turbidity: 6.5, rayleigh: 2.6, mieC: 0.007, mieG: 0.9,
     clouds: 0.38, cloudDensity: 0.5, skyGain: 1.0,
-    sunColor: C(1.0, 0.64, 0.36), sunI: 3.6, hemiSky: C(0.5, 0.58, 0.75), hemiGround: C(0.4, 0.28, 0.2), hemiI: 0.35, envI: 0.9,
-    fogColor: C(0.74, 0.58, 0.48), fogSky: C(0.5, 0.58, 0.72), fogSun: C(1.0, 0.62, 0.34), fogDensity: 0.0011, fogFalloff: 0.011,
-    exposure: 1.05, night: 0, horizon: C(1.0, 0.66, 0.44), zenith: C(0.22, 0.36, 0.62), bloom: 0.85,
+    sunColor: C(1.0, 0.64, 0.36), sunI: 3.6, hemiSky: C(0.5, 0.58, 0.75), hemiGround: C(0.4, 0.28, 0.2), hemiI: 0.2, envI: 0.42,
+    fogColor: C(0.62, 0.5, 0.44), fogSky: C(0.42, 0.52, 0.7), fogSun: C(1.0, 0.6, 0.32), fogDensity: 0.00065, fogFalloff: 0.011,
+    exposure: 0.95, night: 0, horizon: C(1.0, 0.66, 0.44), zenith: C(0.22, 0.36, 0.62), bloom: 0.85,
     grade: { warm: 0.06, sat: 1.1, contrast: 1.08 },
   },
   midday: {
     label: 'Riviera Noon', elev: 58, azim: -15, turbidity: 3.2, rayleigh: 1.1, mieC: 0.004, mieG: 0.8,
     clouds: 0.28, cloudDensity: 0.45, skyGain: 1.0,
-    sunColor: C(1.0, 0.95, 0.88), sunI: 4.4, hemiSky: C(0.6, 0.72, 0.95), hemiGround: C(0.45, 0.38, 0.3), hemiI: 0.4, envI: 1.0,
-    fogColor: C(0.68, 0.76, 0.86), fogSky: C(0.55, 0.68, 0.88), fogSun: C(1.0, 0.95, 0.85), fogDensity: 0.0007, fogFalloff: 0.01,
-    exposure: 0.62, night: 0, horizon: C(0.75, 0.84, 0.95), zenith: C(0.2, 0.42, 0.8), bloom: 0.5,
+    sunColor: C(1.0, 0.95, 0.88), sunI: 4.4, hemiSky: C(0.6, 0.72, 0.95), hemiGround: C(0.45, 0.38, 0.3), hemiI: 0.2, envI: 0.4,
+    fogColor: C(0.62, 0.72, 0.85), fogSky: C(0.55, 0.68, 0.88), fogSun: C(1.0, 0.95, 0.85), fogDensity: 0.00045, fogFalloff: 0.01,
+    exposure: 0.52, night: 0, horizon: C(0.75, 0.84, 0.95), zenith: C(0.2, 0.42, 0.8), bloom: 0.5,
     grade: { warm: 0.0, sat: 1.06, contrast: 1.06 },
   },
   dusk: {
