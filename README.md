@@ -19,6 +19,8 @@ npm install
 npm run dev        # development server with hot reload
 npm run build      # production build into dist/
 npm run preview    # serve the production build
+npm run build:cdn  # small build into dist-cdn/ that loads Three.js and the
+                   # post-processing libraries from jsDelivr via an import map
 ```
 
 Open the printed URL in a recent desktop browser (Chrome, Edge or Firefox),
