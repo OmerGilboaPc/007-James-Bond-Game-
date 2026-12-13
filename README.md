@@ -46,7 +46,7 @@ ideally on a machine with a dedicated GPU. Click the game to capture the mouse.
 
 ## Story mission: "Kestrel"
 
-1. Head for the Casino Céleste and meet your contact, Isabeau.
+1. Head for the Grand Casino and meet your contact, Isabeau.
 2. Take the silver GT to the Route des Crêtes.
 3. Infiltrate Varga's hillside villa, past the guards.
 4. Crack the safe in the study pavilion: hold E.

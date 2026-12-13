@@ -55,7 +55,7 @@ function initMaterials() {
   MATS.modern = facadeMat(TEX.facadeModern);
   MATS.hotel = facadeMat(TEX.facadeHotel);
   MATS.shops = facadeMat(TEX.facadeShops, { emissive: 1.4 });
-  MATS.trim = new THREE.MeshStandardMaterial({ color: 0xf0ebe0, roughness: 0.85, vertexColors: true, map: TEX.concrete.map, normalMap: TEX.concrete.normalMap });
+  MATS.trim = new THREE.MeshStandardMaterial({ color: 0xddd7cb, roughness: 0.85, vertexColors: true, map: TEX.concrete.map, normalMap: TEX.concrete.normalMap });
   MATS.roof = new THREE.MeshStandardMaterial({ map: TEX.roof.map, normalMap: TEX.roof.normalMap, roughness: 0.82, vertexColors: true });
   MATS.flatRoof = new THREE.MeshStandardMaterial({ map: TEX.concrete.map, normalMap: TEX.concrete.normalMap, roughness: 0.95, color: 0xb8b2a8, vertexColors: true });
   MATS.road = new THREE.MeshStandardMaterial({ map: TEX.road.map, normalMap: TEX.road.normalMap, roughnessMap: TEX.road.ormMap, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
@@ -67,7 +67,7 @@ function initMaterials() {
   MATS.wood = new THREE.MeshStandardMaterial({ map: TEX.wood.map, normalMap: TEX.wood.normalMap, roughness: 0.7 });
   MATS.darkMetal = new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: 0.45, metalness: 0.85 });
   MATS.brass = new THREE.MeshStandardMaterial({ color: 0xc9a25a, roughness: 0.3, metalness: 1 });
-  MATS.white = new THREE.MeshStandardMaterial({ color: 0xf3f1ec, roughness: 0.6 });
+  MATS.white = new THREE.MeshStandardMaterial({ color: 0xd9d5cd, roughness: 0.6 });
   MATS.verdigris = new THREE.MeshStandardMaterial({ color: 0x5f9a86, roughness: 0.55, metalness: 0.55 });
   MATS.copperGold = new THREE.MeshStandardMaterial({ color: 0xd8b26a, roughness: 0.25, metalness: 1 });
   MATS.casinoStone = new THREE.MeshStandardMaterial({ map: TEX.facadeStone.map, normalMap: TEX.facadeStone.normalMap, roughness: 0.85, color: 0xfff6e6 });
@@ -641,7 +641,10 @@ function buildVilla(scene) {
   // gate pillars
   for (const dz of [-12, 16]) {
     const gx = x - VILLA.r, gz = z + dz;
-    g.add(mesh(new THREE.BoxGeometry(1.2, 3.6, 1.2), MATS.white, gx, heightAt(gx, gz) + 1.8, gz));
+    const gy = heightAt(gx, gz);
+    g.add(mesh(new THREE.BoxGeometry(1.2, 3.4, 1.2), MATS.stoneWall, gx, gy + 1.7, gz));
+    g.add(mesh(new THREE.BoxGeometry(1.45, 0.22, 1.45), MATS.white, gx, gy + 3.5, gz));
+    g.add(mesh(new THREE.SphereGeometry(0.32, 14, 10), MATS.white, gx, gy + 3.85, gz));
   }
   VILLA_INFO.gate = new THREE.Vector3(x - VILLA.r - 10, 0, z + 2);
   VILLA_INFO.gate.y = heightAt(VILLA_INFO.gate.x, VILLA_INFO.gate.z);

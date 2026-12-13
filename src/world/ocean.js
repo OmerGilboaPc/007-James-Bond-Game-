@@ -173,9 +173,11 @@ export class Ocean {
           // shoreline foam
           float foamN = texture2D(tNormal, uv * 0.2 + uTime * 0.03).r;
           float shore = smoothstep(1.6, 0.0, depth) * (0.6 + 0.4 * sin(uTime * 1.4 - depth * 3.0 + foamN * 6.0));
-          float crestFoam = smoothstep(0.55, 0.9, vCrest) * 0.5;
-          float foam = clamp(shore + crestFoam, 0.0, 1.0) * smoothstep(0.35, 0.6, foamN + shore * 0.3);
-          col = mix(col, vec3(0.9, 0.92, 0.92) * (sunColor * sunI * 0.25 + ambient), foam * 0.8);
+          // whitecaps: only the very tops of the swell, broken up into fine streaks
+          float foamF = texture2D(tNormal, uv * 0.75 + vec2(uTime * 0.05, -uTime * 0.04)).g;
+          float crestFoam = smoothstep(0.8, 1.2, vCrest) * smoothstep(0.55, 0.8, foamF) * 0.45;
+          float foam = clamp(shore * smoothstep(0.35, 0.6, foamN + shore * 0.3) + crestFoam, 0.0, 1.0);
+          col = mix(col, vec3(0.8, 0.83, 0.84) * (sunColor * sunI * 0.22 + ambient * 0.8), foam * 0.75);
 
           // atmosphere (matches patched fog)
           vec3 ray = vWPos - cameraPosition;

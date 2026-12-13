@@ -55,7 +55,7 @@ function makeSkyMaterial() {
   mat.fragmentShader = mat.fragmentShader.replace(
     'gl_FragColor = vec4( texColor, 1.0 );',
     `
-    texColor *= skyGain;
+    texColor = min( texColor * skyGain, vec3( 14.0 ) );
     if ( nightF > 0.0 ) {
       float up = max( direction.y, 0.0 );
       vec3 ns = mix( nightHorizon, nightZenith, pow( up, 0.45 ) );
@@ -147,11 +147,11 @@ export class Atmosphere {
     // lens flare on the sun
     this.flare = new Lensflare();
     const f0 = flareTex(0), f1 = flareTex(1), f2 = flareTex(2);
-    this.flare.addElement(new LensflareElement(f0, 420, 0, new THREE.Color(1, 0.85, 0.7)));
-    this.flare.addElement(new LensflareElement(f1, 160, 0.35, new THREE.Color(0.6, 0.8, 1.0)));
+    this.flare.addElement(new LensflareElement(f0, 300, 0, new THREE.Color(0.55, 0.45, 0.36)));
+    this.flare.addElement(new LensflareElement(f1, 140, 0.35, new THREE.Color(0.3, 0.4, 0.5)));
     this.flare.addElement(new LensflareElement(f2, 70, 0.55, new THREE.Color(1.0, 0.6, 0.35)));
     this.flare.addElement(new LensflareElement(f2, 120, 0.75, new THREE.Color(0.5, 0.9, 0.7)));
-    this.flare.addElement(new LensflareElement(f1, 240, 1.0, new THREE.Color(0.9, 0.7, 1.0)));
+    this.flare.addElement(new LensflareElement(f1, 200, 1.0, new THREE.Color(0.4, 0.32, 0.45)));
     this.flareLight = new THREE.Object3D();
     this.flareLight.add(this.flare);
     scene.add(this.flareLight);

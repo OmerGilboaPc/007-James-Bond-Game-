@@ -45,7 +45,8 @@ class Game {
     this.cars = [];
     this.night = 0;
     this.fpsAcc = 0; this.fpsN = 0; this.fpsShow = 0;
-    const saved = localStorage.getItem('sp_quality');
+    let saved = null;
+    try { saved = localStorage.getItem('sp_quality'); } catch (e) { /* storage unavailable */ }
     const q = saved && QUALITY[saved] ? saved : 'high';
     this.gfx.qualityName = q; this.gfx.quality = QUALITY[q];
   }
@@ -146,7 +147,7 @@ class Game {
       const i = QUALITY_ORDER.indexOf(this.gfx.qualityName);
       const n = QUALITY_ORDER[(i + 1) % QUALITY_ORDER.length];
       this.gfx.setQuality(n);
-      localStorage.setItem('sp_quality', n);
+      try { localStorage.setItem('sp_quality', n); } catch (e) { /* storage unavailable */ }
       qLabels();
     };
     const cycleTime = () => { this.atm.nextPreset(); setTimeout(tLabels, 10); };

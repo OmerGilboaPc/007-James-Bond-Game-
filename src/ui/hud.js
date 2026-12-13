@@ -195,7 +195,7 @@ export class HUD {
     else this.hold.classList.remove('show');
   }
 
-  setLetterbox(on) { this.letterbox.classList.toggle('on', on); }
+  setLetterbox(on) { this.letterbox.classList.toggle('on', on); document.body.classList.toggle('cine', on); }
   setFade(on) { this.fade.classList.toggle('on', on); }
   titleCardShow(t1, t2, t3) {
     this.titleCard.innerHTML = `<div class="t1">${t1}</div><div class="t2">${t2}</div>${t3 ? `<div class="t3">${t3}</div>` : ''}`;

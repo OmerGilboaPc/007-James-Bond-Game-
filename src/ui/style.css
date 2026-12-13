@@ -135,3 +135,7 @@ kbd { display: inline-block; min-width: 96px; color: var(--text); font-family: v
 #title-card .t1 { font-size: 11px; letter-spacing: 0.55em; color: var(--gold); margin-bottom: 14px; }
 #title-card .t2 { font-family: var(--serif); font-size: 44px; letter-spacing: 0.16em; color: #fff; text-shadow: 0 4px 30px rgba(0,0,0,0.6); }
 #title-card .t3 { font-size: 12px; letter-spacing: 0.35em; color: var(--muted); margin-top: 14px; }
+
+/* cinematic: gameplay HUD steps aside while the letterbox is up */
+#minimap-wrap, #weapon, #objective, #crosshair, #waypoint, #speedo { transition: opacity .6s ease; }
+body.cine #minimap-wrap, body.cine #weapon, body.cine #objective, body.cine #crosshair, body.cine #waypoint, body.cine #speedo, body.cine #prompt { opacity: 0 !important; }

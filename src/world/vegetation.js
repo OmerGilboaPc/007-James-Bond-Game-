@@ -153,20 +153,34 @@ function mergeGeos(geos) {
   return b.build();
 }
 
+// Instances are split into spatial chunks so each chunk can be frustum culled
+// (in the main view and, more importantly, in the tight shadow-map frustum).
+const CHUNK = 400;
 function instanced(geo, mat, list, castShadow = true) {
-  const m = new THREE.InstancedMesh(geo, mat, list.length);
+  const cells = new Map();
+  for (const t of list) {
+    const k = Math.floor(t.x / CHUNK) + ',' + Math.floor(t.z / CHUNK);
+    if (!cells.has(k)) cells.set(k, []);
+    cells.get(k).push(t);
+  }
+  const grp = new THREE.Group();
   const mat4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
-  list.forEach((t, i) => {
-    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.rot);
-    s.setScalar(t.scale);
-    p.set(t.x, t.y, t.z);
-    mat4.compose(p, q, s);
-    m.setMatrixAt(i, mat4);
-  });
-  m.castShadow = castShadow;
-  m.receiveShadow = true;
-  m.computeBoundingSphere();
-  return m;
+  const up = new THREE.Vector3(0, 1, 0);
+  for (const items of cells.values()) {
+    const m = new THREE.InstancedMesh(geo, mat, items.length);
+    items.forEach((t, i) => {
+      q.setFromAxisAngle(up, t.rot);
+      s.setScalar(t.scale);
+      p.set(t.x, t.y, t.z);
+      mat4.compose(p, q, s);
+      m.setMatrixAt(i, mat4);
+    });
+    m.castShadow = castShadow;
+    m.receiveShadow = true;
+    m.computeBoundingSphere();
+    grp.add(m);
+  }
+  return grp;
 }
 
 export function buildVegetation(scene, palms, density = 1) {
